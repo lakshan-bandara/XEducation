@@ -8,6 +8,7 @@ import {
   View,
   Linking,
   StatusBar,
+  Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -102,6 +103,13 @@ export default function App() {
               }}
             >
               <Text style={styles.badgeText}>{article.category}</Text>
+              {article.image && (
+                <Image
+                  source={article.image}
+                  style={{ width: '100%', height: 160, borderRadius: 10, marginVertical: 8 }}
+                  resizeMode="cover"
+                />
+              )}
               <Text style={styles.cardTitle}>{article.title}</Text>
               <Text style={styles.cardBody}>{article.summary}</Text>
               <Text style={styles.metaText}>කියවීමට ගතවන කාලය: විනාඩි {article.readTimeMinutes}</Text>
@@ -110,6 +118,13 @@ export default function App() {
 
         {screen === 'articleDetail' && selectedArticle && (
           <View style={styles.card}>
+            {selectedArticle.image && (
+              <Image
+                source={selectedArticle.image}
+                style={{ width: '100%', height: 210, borderRadius: 12, marginBottom: 14 }}
+                resizeMode="cover"
+              />
+            )}
             <Text style={styles.detailTitle}>{selectedArticle.title}</Text>
             <Text style={styles.detailContent}>{selectedArticle.content}</Text>
           </View>
