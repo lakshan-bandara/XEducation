@@ -1,3 +1,5 @@
+export const R2_BASE_URL = 'https://pub-7f6200701c654babb1820cdceb63b919.r2.dev';
+
 export interface Article {
   id: string;
   title: string;
@@ -6,6 +8,8 @@ export interface Article {
   content: string;
   readTimeMinutes: number;
   image?: any;
+  imageUrl?: string;
+  isSensitive?: boolean;
 }
 
 export interface EffectItem {
