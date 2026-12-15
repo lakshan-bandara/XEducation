@@ -18,6 +18,9 @@
         "foregroundImage": "./assets/app-icon.png",
         "backgroundColor": "#006D77"
       }
-    }
+    },
+    "plugins": [
+      "expo-video"
+    ]
   }
 }

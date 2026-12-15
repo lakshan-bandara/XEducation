@@ -16,6 +16,7 @@ import {
   Share,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { VideoView, useVideoPlayer } from 'expo-video';
 import {
   ARTICLES,
   EFFECTS,
@@ -34,6 +35,7 @@ export default function App() {
   const [showSplash, setShowSplash] = useState(true);
   const [screen, setScreen] = useState<Screen>('home');
   const [articles, setArticles] = useState<Article[]>(ARTICLES);
+  const [videos, setVideos] = useState<any[]>(VIDEO_PLACEHOLDERS);
   const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
   const [pendingSensitiveArticle, setPendingSensitiveArticle] = useState<Article | null>(null);
   const [viewerImages, setViewerImages] = useState<string[]>([]);
@@ -54,6 +56,9 @@ export default function App() {
         const data = await res.json();
         if (data && Array.isArray(data.articles) && data.articles.length > 0) {
           setArticles(data.articles);
+        }
+        if (data && Array.isArray(data.videos) && data.videos.length > 0) {
+          setVideos(data.videos);
         }
       }
     } catch {
@@ -398,20 +403,19 @@ export default function App() {
 
         {screen === 'videos' && (
           <>
-            <View style={styles.infoBanner}>
-              <Text style={styles.cardTitle}>වීඩියෝ පාඩම් (Placeholder)</Text>
-              <Text style={styles.cardBody}>
-                ඔබ සතුව ඇති වීඩියෝ Cloudflare R2 හි videos/ folder එකට upload කළ පසු මෙහි දිස්වනු ඇත.
-              </Text>
-            </View>
-            {VIDEO_PLACEHOLDERS.map((v) => (
+            {videos.map((v) => (
               <View key={v.id} style={styles.card}>
-                <View style={styles.videoBox}>
-                  <Ionicons name="play-circle-outline" size={48} color="#FFFFFFB3" />
-                  <Text style={styles.videoHint}>{v.durationHint}</Text>
-                </View>
+                {v.videoUrl ? (
+                  <InAppVideoPlayer url={v.videoUrl} />
+                ) : (
+                  <View style={styles.videoBox}>
+                    <Ionicons name="play-circle-outline" size={48} color="#FFFFFFB3" />
+                    <Text style={styles.videoHint}>{v.durationHint}</Text>
+                  </View>
+                )}
                 <Text style={styles.badgeText}>{v.category}</Text>
                 <Text style={styles.cardTitle}>{v.title}</Text>
+                {v.description && <Text style={styles.cardBody}>{v.description}</Text>}
               </View>
             ))}
           </>
@@ -604,6 +608,20 @@ export default function App() {
         </View>
       </Modal>
     </SafeAreaView>
+  );
+}
+
+function InAppVideoPlayer({ url }: { url: string }) {
+  const player = useVideoPlayer(url, (p) => {
+    p.loop = false;
+  });
+  return (
+    <VideoView
+      style={{ width: '100%', height: 210, borderRadius: 10, backgroundColor: '#000', marginBottom: 10 }}
+      player={player}
+      allowsFullscreen
+      allowsPictureInPicture
+    />
   );
 }
 
