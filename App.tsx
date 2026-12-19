@@ -36,6 +36,7 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('home');
   const [articles, setArticles] = useState<Article[]>(ARTICLES);
   const [videos, setVideos] = useState<any[]>(VIDEO_PLACEHOLDERS);
+  const [quizQuestions, setQuizQuestions] = useState(QUIZ_QUESTIONS);
   const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
   const [pendingSensitiveArticle, setPendingSensitiveArticle] = useState<Article | null>(null);
   const [viewerImages, setViewerImages] = useState<string[]>([]);
@@ -59,6 +60,9 @@ export default function App() {
         }
         if (data && Array.isArray(data.videos) && data.videos.length > 0) {
           setVideos(data.videos);
+        }
+        if (data && Array.isArray(data.quizQuestions) && data.quizQuestions.length > 0) {
+          setQuizQuestions(data.quizQuestions);
         }
       }
     } catch {
@@ -224,7 +228,35 @@ export default function App() {
           )}
         />
       )}
-      {screen !== 'articles' && (
+      {screen === 'videos' && (
+        <FlatList
+          style={{ flex: 1 }}
+          data={videos}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.scrollContent}
+          initialNumToRender={4}
+          maxToRenderPerBatch={3}
+          windowSize={3}
+          removeClippedSubviews
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#006D77']} />}
+          renderItem={({ item: v }) => (
+            <View style={styles.card}>
+              {v.videoUrl ? (
+                <InAppVideoPlayer url={v.videoUrl} />
+              ) : (
+                <View style={styles.videoBox}>
+                  <Ionicons name="play-circle-outline" size={48} color="#FFFFFFB3" />
+                  <Text style={styles.videoHint}>{v.durationHint}</Text>
+                </View>
+              )}
+              <Text style={styles.badgeText}>{v.category}</Text>
+              <Text style={styles.cardTitle}>{v.title}</Text>
+              {v.description && <Text style={styles.cardBody}>{v.description}</Text>}
+            </View>
+          )}
+        />
+      )}
+      {screen !== 'articles' && screen !== 'videos' && (
       <ScrollView
         ref={scrollRef}
         contentContainerStyle={styles.scrollContent}
@@ -442,7 +474,7 @@ export default function App() {
               <View style={{ alignItems: 'center', paddingVertical: 16 }}>
                 <Text style={styles.detailTitle}>ප්‍රශ්නාවලිය අවසන්!</Text>
                 <Text style={[styles.cardTitle, { marginVertical: 12 }]}>
-                  ඔබේ ලකුණු: {score} / {QUIZ_QUESTIONS.length}
+                  ඔබේ ලකුණු: {score} / {quizQuestions.length}
                 </Text>
                 <TouchableOpacity
                   style={styles.primaryBtn}
@@ -459,12 +491,19 @@ export default function App() {
             ) : (
               <>
                 <Text style={styles.badgeText}>
-                  ප්‍රශ්නය {quizIndex + 1} / {QUIZ_QUESTIONS.length}
+                  ප්‍රශ්නය {quizIndex + 1} / {quizQuestions.length}
                 </Text>
-                <Text style={[styles.cardTitle, { marginBottom: 12 }]}>{QUIZ_QUESTIONS[quizIndex].question}</Text>
-                {QUIZ_QUESTIONS[quizIndex].options.map((opt, idx) => {
+                <Text style={[styles.cardTitle, { marginBottom: 12 }]}>{quizQuestions[quizIndex].question}</Text>
+                {(quizQuestions[quizIndex] as any).imageUrl && (
+                  <Image
+                    source={{ uri: (quizQuestions[quizIndex] as any).imageUrl }}
+                    style={styles.articleHeroImg}
+                    resizeMode="contain"
+                  />
+                )}
+                {quizQuestions[quizIndex].options.map((opt, idx) => {
                   const isSelected = selectedOption === idx;
-                  const isCorrect = idx === QUIZ_QUESTIONS[quizIndex].correctIndex;
+                  const isCorrect = idx === quizQuestions[quizIndex].correctIndex;
                   let bg = '#F7F9FA';
                   if (selectedOption !== null) {
                     if (isCorrect) bg = '#D4EDDA';
@@ -492,12 +531,12 @@ export default function App() {
                 {selectedOption !== null && (
                   <>
                     <View style={styles.infoBanner}>
-                      <Text style={styles.cardBody}>පැහැදිලි කිරීම: {QUIZ_QUESTIONS[quizIndex].explanation}</Text>
+                      <Text style={styles.cardBody}>පැහැදිලි කිරීම: {quizQuestions[quizIndex].explanation}</Text>
                     </View>
                     <TouchableOpacity
                       style={styles.primaryBtn}
                       onPress={() => {
-                        if (quizIndex + 1 < QUIZ_QUESTIONS.length) {
+                        if (quizIndex + 1 < quizQuestions.length) {
                           setQuizIndex((i) => i + 1);
                           setSelectedOption(null);
                         } else {
@@ -506,7 +545,7 @@ export default function App() {
                       }}
                     >
                       <Text style={styles.primaryBtnText}>
-                        {quizIndex + 1 < QUIZ_QUESTIONS.length ? 'ඊළඟ ප්‍රශ්නය' : 'ප්‍රතිඵල බලන්න'}
+                        {quizIndex + 1 < quizQuestions.length ? 'ඊළඟ ප්‍රශ්නය' : 'ප්‍රතිඵල බලන්න'}
                       </Text>
                     </TouchableOpacity>
                   </>
@@ -611,17 +650,42 @@ export default function App() {
   );
 }
 
-function InAppVideoPlayer({ url }: { url: string }) {
+function ActiveVideoPlayer({ url }: { url: string }) {
   const player = useVideoPlayer(url, (p) => {
     p.loop = false;
+    p.play();
   });
   return (
     <VideoView
-      style={{ width: '100%', height: 210, borderRadius: 10, backgroundColor: '#000', marginBottom: 10 }}
+      style={{ width: '100%', height: '100%' }}
       player={player}
+      nativeControls
       allowsFullscreen
       allowsPictureInPicture
     />
+  );
+}
+
+function InAppVideoPlayer({ url }: { url: string }) {
+  const [started, setStarted] = useState(false);
+  return (
+    <View style={{ width: '100%', height: 210, borderRadius: 10, overflow: 'hidden', backgroundColor: '#1F2429', marginBottom: 10 }}>
+      {started ? (
+        <ActiveVideoPlayer url={url} />
+      ) : (
+        <TouchableOpacity
+          style={{
+            flex: 1,
+            justifyContent: 'center',
+            alignItems: 'center',
+          }}
+          onPress={() => setStarted(true)}
+        >
+          <Ionicons name="play-circle" size={62} color="#FFFFFF" />
+          <Text style={{ color: '#FFFFFFB3', fontSize: 12, marginTop: 6 }}>වීඩියෝව නරඹන්න (Play)</Text>
+        </TouchableOpacity>
+      )}
+    </View>
   );
 }
 
