@@ -35,21 +35,23 @@ jobs:
       - name: Prebuild Android project
         run: npx expo prebuild --platform android --non-interactive
 
-      - name: Build Dev Client APK
+      - name: Build Standalone Release APK
+        env:
+          NODE_ENV: production
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleRelease --no-daemon
 
-      - name: Zip Dev Client APK
-        run: zip -j XEducation-dev-client-apk.zip android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Zip Release APK
+        run: zip -j XEducation-release-apk.zip android/app/build/outputs/apk/release/app-release.apk
 
-      - name: Upload APK to GitHub Releases
+      - name: Upload Release APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: dev-client-latest
-          name: XEducation Dev Client (Latest)
-          files: XEducation-dev-client-apk.zip
-          prerelease: true
+          tag_name: release-latest
+          name: X Education v1.1.0 (Release APK)
+          files: XEducation-release-apk.zip
+          prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
